@@ -34,6 +34,7 @@ jobs:
       github.actor != 'cursor[bot]' &&
       github.actor != 'renovate[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Check for Fork PR
         id: check_fork
@@ -104,18 +105,23 @@ jobs:
           git fetch origin main
 
       - name: Run Claude Code Action
-        uses: anthropics/claude-code-action@beta
+        uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          # Sub-agents too: without FORCE an agent can still pick another model.
+          CLAUDE_CODE_SUBAGENT_MODEL: claude-opus-5-6
+          CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GH_TOKEN }}
-          model: claude-opus-4-8
           trigger_phrase: "@claude"
           label_trigger: "claude"
           allowed_bots: "praisonai-triage-agent[bot]"
-          timeout_minutes: "30"
-          direct_prompt: |
+          # v1 skips fork PRs unless asked; the prompt below keeps them comment-only.
+          allow_fork_prs: "true"
+          # Keep the issue/PR context and the progress comment when a prompt is set.
+          track_progress: "true"
+          prompt: |
             ${{ steps.check_fork.outputs.is_fork == 'true' && 'CRITICAL: FORK PR — comment only, do not push.\n\n' || (steps.check_fork.outputs.is_pr == 'true' && 'NOTE: Internal PR on MervinPraison/Agent-Recipes — you may push to this branch.\n\n' || '') }}
             ${{ steps.check_fork.outputs.is_pr == 'true' && format('CONTEXT: PR #{0} on branch {1}. merge_state={2}.\n\n', steps.check_fork.outputs.pr_number, steps.check_fork.outputs.pr_branch, steps.check_fork.outputs.merge_state) || '' }}
             You are working on MervinPraison/Agent-Recipes — distributable agent recipe templates for PraisonAI.
@@ -147,15 +153,6 @@ jobs:
 
             ${{ steps.check_fork.outputs.is_pr == 'true' && 'STEP 5 — SKIP gh pr create; already on an open PR.\n' || 'STEP 5 — If you committed: push branch and open PR with gh pr create.\n' }}
 
-          allowed_tools: |
-            Bash(git:*)
-            Bash(python:*)
-            Bash(pip:*)
-            Bash(pytest:*)
-            Bash(gh:*)
-            Bash(uv:*)
-            View
-            GlobTool
-            GrepTool
-            Edit
-            Replace
+          claude_args: |
+            --model claude-opus-5-6
+            --allowedTools "Bash(git:*),Bash(python:*),Bash(pip:*),Bash(pytest:*),Bash(gh:*),Bash(uv:*),Read,Glob,Grep,Edit,Write"
