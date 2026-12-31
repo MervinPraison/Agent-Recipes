@@ -105,19 +105,21 @@ jobs:
           git fetch origin main
 
       - name: Run Claude Code Action
-        # main as of 24 Dec 2026, with Claude Code 2.1.358. Opus 5.6 needs 2.1.354,
+        # main as of 24 Dec 2026, with Claude Code 2.1.358. Sonnet 5.6 needs 2.1.354+,
         # and the v1 tag still installs 2.1.345. Go back to @v1 when it catches up.
         uses: anthropics/claude-code-action@a1c1ca95b1c7d4bc259239f197fef687e3c00ebf
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
           # Sub-agents too: without FORCE an agent can still pick another model.
-          CLAUDE_CODE_SUBAGENT_MODEL: claude-opus-5-6
+          CLAUDE_CODE_SUBAGENT_MODEL: claude-sonnet-5-6
           CLAUDE_CODE_SUBAGENT_MODEL_FORCE: "1"
           CLAUDE_CODE_EFFORT_LEVEL: high
           CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: "1"
           # Wait for sub-agents, so that there is one final answer.
           CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
-          ANTHROPIC_DEFAULT_HAIKU_MODEL: claude-opus-5-6
+          ANTHROPIC_DEFAULT_OPUS_MODEL: claude-sonnet-5-6
+          ANTHROPIC_DEFAULT_SONNET_MODEL: claude-sonnet-5-6
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: claude-sonnet-5-6
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GH_TOKEN }}
@@ -161,5 +163,5 @@ jobs:
             ${{ steps.check_fork.outputs.is_pr == 'true' && 'STEP 5 — SKIP gh pr create; already on an open PR.\n' || 'STEP 5 — If you committed: push branch and open PR with gh pr create.\n' }}
 
           claude_args: |
-            --model claude-opus-5-6
+            --model claude-sonnet-5-6
             --allowedTools "Bash(git:*),Bash(python:*),Bash(pip:*),Bash(pytest:*),Bash(gh:*),Bash(uv:*),Read,Glob,Grep,Edit,Write,Agent"
